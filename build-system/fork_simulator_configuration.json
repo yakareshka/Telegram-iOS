@@ -1,0 +1,19 @@
+{
+	"_comment_bundle_id": "README: openssl rand -hex 8, then org.<hex>.<ProductName>. This prefix was generated for the fork. Product name: Teletext.",
+	"bundle_id": "org.1c04b55eb927a771.Teletext",
+	"_comment_app_name": "Visible iOS display name (CFBundleDisplayName / CFBundleName). Bazel reads telegram_app_name from this field. Configs that omit app_name keep the default Telegram.",
+	"app_name": "Teletext",
+	"_comment_api": "Do not commit real credentials. Keep the tokens TELEGRAM_API_ID and TELEGRAM_API_HASH here. build-system/Make/PrepareForkSimulatorBuild.py substitutes GitHub secrets or environment variables of the same names. Obtain values at https://core.telegram.org/api/obtaining_api_id",
+	"api_id": "TELEGRAM_API_ID",
+	"api_hash": "TELEGRAM_API_HASH",
+	"_comment_team_id": "Simulator builds with --disableProvisioningProfiles do not need an Apple Team ID. FORKTEAM01 is a 10-character placeholder that matches the generated fake profiles. For a device or App Store build, replace it with the Team ID from the Apple Development certificate (README.md).",
+	"team_id": "FORKTEAM01",
+	"is_internal_build": "true",
+	"is_appstore_build": "false",
+	"appstore_id": "0",
+	"app_specific_url_scheme": "tg",
+	"premium_iap_product_id": "",
+	"enable_siri": false,
+	"enable_icloud": false,
+	"_comment_branding": "The home-screen icon is still Telegram/Telegram-iOS/Telegram.icon (Plane.svg is the standard paper plane). Swap that icon later; Bazel target names stay Telegram. Telegram guidelines: do not ship the standard logo. See FORK_SETUP.md."
+}
