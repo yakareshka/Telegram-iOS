@@ -1,5 +1,7 @@
 # Telegram iOS Source Code Compilation Guide
 
+Fork simulator builds and GitHub Actions: see [FORK_SETUP.md](FORK_SETUP.md).
+
 We welcome all developers to use our API and source code to create applications on our platform.
 There are several things we require from **all developers** for the moment.
 

@@ -1,0 +1,104 @@
+name: iOS Simulator build
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-simulator-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    # versions.json pins macOS 27 and Xcode 27.1. GitHub's xcode-27 image is the
+    # hosted macOS runner that ships that toolchain (macos-latest is macOS 26).
+    runs-on: xcode-27
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    env:
+      BAZEL_CACHE_DIR: ${{ github.workspace }}/../telegram-bazel-cache
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0
+
+      - name: Check out submodules
+        run: |
+          set -euo pipefail
+          # This fork's .gitmodules still uses ../tgcalls.git, which resolves on
+          # TelegramMessenger/Telegram-iOS and not on an independent GitHub fork.
+          git submodule sync --recursive
+          git config submodule.submodules/TgVoipWebrtc/tgcalls.url https://github.com/TelegramMessenger/tgcalls.git
+          git submodule update --init --recursive --jobs 8
+
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          sudo rm -rf /Users/runner/Library/Android/sdk || true
+          sudo rm -rf /usr/local/lib/android || true
+          sudo rm -rf /opt/homebrew/share/android* || true
+          sudo rm -rf /Applications/Xcode_27.0.app /Applications/Xcode_27.2.app /Applications/Xcode_27.3_Release_Candidate.app || true
+          df -h
+
+      - name: Select Xcode from versions.json
+        run: |
+          set -euo pipefail
+          XCODE_VERSION=$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')
+          if [ -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+          else
+            echo "Xcode ${XCODE_VERSION} is not installed; using the runner default and --overrideXcodeVersion"
+          fi
+          xcodebuild -version
+          echo "Required by versions.json: Xcode $(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])'), macOS $(python3 -c 'import json; print(json.load(open("versions.json"))["macos"])'), Bazel $(python3 -c 'import json; print(json.load(open("versions.json"))["bazel"].split(":")[0])')"
+
+      - name: Restore Bazel cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.BAZEL_CACHE_DIR }}
+            build-input
+          key: telegram-sim-${{ runner.os }}-${{ hashFiles('versions.json', 'MODULE.bazel.lock') }}-${{ github.sha }}
+          restore-keys: |
+            telegram-sim-${{ runner.os }}-${{ hashFiles('versions.json', 'MODULE.bazel.lock') }}-
+            telegram-sim-${{ runner.os }}-
+
+      - name: Prepare fork simulator configuration
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          set -euo pipefail
+          python3 -u build-system/Make/PrepareForkSimulatorBuild.py
+
+      - name: Import fake codesigning certificates
+        run: |
+          set -euo pipefail
+          python3 build-system/Make/ImportCertificates.py --path build-input/fork-fake-codesigning/certs
+
+      - name: Build Telegram for iOS Simulator
+        run: |
+          set -euo pipefail
+          mkdir -p "$BAZEL_CACHE_DIR"
+          python3 -u build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            --cacheDir="$BAZEL_CACHE_DIR" \
+            build \
+            --configurationPath=build-input/fork-simulator-configuration.json \
+            --codesigningInformationPath=build-input/fork-fake-codesigning \
+            --disableProvisioningProfiles \
+            --configuration=debug_sim_arm64 \
+            --buildNumber=1 \
+            --continueOnError
+
+      - name: Upload simulator IPA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-simulator
+          path: bazel-bin/Telegram/Telegram.ipa
+          if-no-files-found: warn
+          retention-days: 7
