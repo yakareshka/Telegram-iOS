@@ -1,4 +1,4 @@
-name: iOS Simulator build
+name: Teletext iOS Simulator build
 
 on:
   workflow_dispatch:
@@ -79,7 +79,7 @@ jobs:
           set -euo pipefail
           python3 build-system/Make/ImportCertificates.py --path build-input/fork-fake-codesigning/certs
 
-      - name: Build Telegram for iOS Simulator
+      - name: Build Teletext for iOS Simulator
         run: |
           set -euo pipefail
           mkdir -p "$BAZEL_CACHE_DIR"
@@ -98,7 +98,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Telegram-simulator
+          name: Teletext-simulator
           path: bazel-bin/Telegram/Telegram.ipa
           if-no-files-found: warn
           retention-days: 7

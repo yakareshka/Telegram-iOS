@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Materialize a fork simulator configuration and matching fake codesigning data.
+"""Materialize the Teletext simulator configuration and matching fake codesigning data.
 
 Reads build-system/fork_simulator_configuration.json, substitutes TELEGRAM_API_ID
 and TELEGRAM_API_HASH from the environment when they are set, and writes:
@@ -84,6 +84,7 @@ def resolve_api_credentials(configuration: dict) -> tuple[str, str, bool]:
 def write_generated_configuration(template: dict, destination: str, api_id: str, api_hash: str) -> dict:
     generated = {
         "bundle_id": template["bundle_id"],
+        "app_name": template.get("app_name", "Teletext"),
         "api_id": api_id,
         "api_hash": api_hash,
         "team_id": template["team_id"],
@@ -269,6 +270,7 @@ def main() -> None:
     print("Wrote {}".format(args.outputConfigurationPath))
     print("Wrote {}".format(args.codesigningOutputPath))
     print("bundle_id={}".format(generated["bundle_id"]))
+    print("app_name={}".format(generated["app_name"]))
     print("team_id={}".format(generated["team_id"]))
     if used_fallback:
         print(
